@@ -1,0 +1,4 @@
+task: 16mmpeg
+source_task_name: 16mm-peg-in-hole
+source: dataset/16mm-peg-in-hole
+recursive: true

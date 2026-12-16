@@ -1,0 +1,31 @@
+seed: 42
+total_steps: 250000
+effective_batch_size: 16
+micro_batches: [16, 8, 4, 2, 1]
+loader_workers: 4
+smoke_steps: 20
+log_interval: 100
+eval_interval: 5000
+checkpoint_interval: 50000
+val_windows_per_episode: 16
+n_obs_steps: 2
+horizon: 32
+n_action_steps: 5
+frame_stride: 1
+state_dim: 15
+action_dim: 8
+use_tactile: false
+obs_as_global_cond: true
+drop_n_last_frames: 0
+mask_padding: true
+num_cameras: 4
+camera_feature_dim: 128
+dinov2_revision: ed25f3a31f01632728cabb09d1542f84ab7b0056
+dinov2_projection_channels: 64
+dinov2_spatial_grid: [5, 9]
+resnet_feature_layer: layer3
+resnet_spatial_keypoints: 32
+resnet_lr: 0.00001
+ddim_steps: 20
+precision: bf16
+ema: false

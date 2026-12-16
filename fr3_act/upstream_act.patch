@@ -1,0 +1,136 @@
+--- modeling_act.py
++++ _act_adapter.py
+@@ -142,25 +142,26 @@
+ 
+         actions_hat, (mu_hat, log_sigma_x2_hat) = self.model(batch)
+ 
+-        l1_loss = (
+-            F.l1_loss(batch[ACTION], actions_hat, reduction="none") * ~batch["action_is_pad"].unsqueeze(-1)
+-        ).mean()
+-
++        loss, l1_loss, mean_kld = act_loss(
++            batch, actions_hat, mu_hat, log_sigma_x2_hat, self.config.kl_weight
++        )
+         loss_dict = {"l1_loss": l1_loss.item()}
+-        if self.config.use_vae:
+-            # Calculate Dₖₗ(latent_pdf || standard_normal). Note: After computing the KL-divergence for
+-            # each dimension independently, we sum over the latent dimension to get the total
+-            # KL-divergence per batch element, then take the mean over the batch.
+-            # (See App. B of https://huggingface.co/papers/1312.6114 for more details).
+-            mean_kld = (
+-                (-0.5 * (1 + log_sigma_x2_hat - mu_hat.pow(2) - (log_sigma_x2_hat).exp())).sum(-1).mean()
+-            )
++        if mean_kld is not None:
+             loss_dict["kld_loss"] = mean_kld.item()
+-            loss = l1_loss + mean_kld * self.config.kl_weight
+-        else:
+-            loss = l1_loss
+-
+         return loss, loss_dict
++
++
++def act_loss(batch, prediction, mu, log_variance, kl_weight):
++    """Upstream masked L1 and posterior KL, returned as tensors for accumulation."""
++    reconstruction = (
++        F.l1_loss(batch[ACTION], prediction.float(), reduction="none")
++        * ~batch["action_is_pad"].unsqueeze(-1)
++    ).mean()
++    if mu is None:
++        return reconstruction, reconstruction, None
++    mu, log_variance = mu.float(), log_variance.float()
++    kl = (-0.5 * (1 + log_variance - mu.pow(2) - log_variance.exp())).sum(-1).mean()
++    return reconstruction + kl_weight * kl, reconstruction, kl
+ 
+ 
+ class ACTTemporalEnsembler:
+@@ -289,7 +290,7 @@
+                                 └───────────────────────┘
+     """
+ 
+-    def __init__(self, config: ACTConfig):
++    def __init__(self, config: ACTConfig, *, camera_feature_dim=None, num_cameras=0):
+         # BERT style VAE encoder with input tokens [cls, robot_state, *action_sequence].
+         # The cls token forms parameters of the latent's distribution (like this [*means, *log_variances]).
+         super().__init__()
+@@ -320,6 +321,13 @@
+                 create_sinusoidal_pos_embedding(num_input_token_encoder, config.dim_model).unsqueeze(0),
+             )
+ 
++        self.use_camera_tokens = camera_feature_dim is not None
++        if self.use_camera_tokens:
++            self.camera_projections = nn.ModuleList(
++                nn.Linear(camera_feature_dim, config.dim_model) for _ in range(num_cameras)
++            )
++            self.camera_positions = nn.Embedding(num_cameras, config.dim_model)
++
+         # Backbone for image feature extraction.
+         if self.config.image_features:
+             backbone_model = getattr(torchvision.models, config.vision_backbone)(
+@@ -390,7 +398,9 @@
+             if p.dim() > 1:
+                 nn.init.xavier_uniform_(p)
+ 
+-    def forward(self, batch: dict[str, Tensor]) -> tuple[Tensor, tuple[Tensor, Tensor] | tuple[None, None]]:
++    def forward(
++        self, batch: dict[str, Tensor], *, posterior: bool | None = None
++    ) -> tuple[Tensor, tuple[Tensor, Tensor] | tuple[None, None]]:
+         """A forward pass through the Action Chunking Transformer (with optional VAE encoder).
+ 
+         `batch` should have the following structure:
+@@ -409,12 +419,15 @@
+             Tuple containing the latent PDF's parameters (mean, log(σ²)) both as (B, L) tensors where L is the
+             latent dimension.
+         """
+-        if self.config.use_vae and self.training:
++        posterior = self.config.use_vae and (self.training if posterior is None else posterior)
++        if posterior:
+             assert ACTION in batch, (
+                 "actions must be provided when using the variational objective in training mode."
+             )
+ 
+-        if OBS_IMAGES in batch:
++        if self.use_camera_tokens:
++            batch_size = batch[OBS_STATE].shape[0]
++        elif OBS_IMAGES in batch:
+             batch_size = batch[OBS_IMAGES][0].shape[0]
+         elif OBS_ENV_STATE in batch:
+             batch_size = batch[OBS_ENV_STATE].shape[0]
+@@ -427,7 +440,7 @@
+             )
+ 
+         # Prepare the latent for input to the transformer encoder.
+-        if self.config.use_vae and ACTION in batch and self.training:
++        if posterior:
+             # Prepare the input to the VAE encoder: [cls, *joint_space_configuration, *action_sequence].
+             cls_embed = einops.repeat(
+                 self.vae_encoder_cls_embed.weight, "1 d -> b 1 d", b=batch_size
+@@ -471,14 +484,13 @@
+             log_sigma_x2 = latent_pdf_params[:, self.config.latent_dim :]
+ 
+             # Sample the latent with the reparameterization trick.
++            mu, log_sigma_x2 = mu.float(), log_sigma_x2.float()
+             latent_sample = mu + log_sigma_x2.div(2).exp() * torch.randn_like(mu)
+         else:
+             # When not using the VAE encoder, we set the latent to be all zeros.
+             mu = log_sigma_x2 = None
+             # TODO(rcadene, alexander-soare): remove call to `.to` to speedup forward ; precompute and use buffer
+-            latent_sample = torch.zeros([batch_size, self.config.latent_dim], dtype=torch.float32).to(
+-                batch[OBS_STATE].device
+-            )
++            latent_sample = batch[OBS_STATE].new_zeros((batch_size, self.config.latent_dim))
+ 
+         # Prepare transformer encoder inputs.
+         encoder_in_tokens = [self.encoder_latent_input_proj(latent_sample)]
+@@ -516,6 +528,12 @@
+                 # Convert to list to extend properly
+                 encoder_in_tokens.extend(list(cam_features))
+                 encoder_in_pos_embed.extend(list(cam_pos_embed))
++
++        if self.use_camera_tokens:
++            camera_tokens = batch["observation.camera_tokens"]
++            for index, project in enumerate(self.camera_projections):
++                encoder_in_tokens.append(project(camera_tokens[:, index]))
++            encoder_in_pos_embed.extend(self.camera_positions.weight.unsqueeze(1).unbind())
+ 
+         # Stack all tokens along the sequence dimension.
+         encoder_in_tokens = torch.stack(encoder_in_tokens, axis=0)

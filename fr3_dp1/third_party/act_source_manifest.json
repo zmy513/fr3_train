@@ -1,0 +1,28 @@
+{
+  "global_encoder.py": {
+    "source": "models/global_encoder.py",
+    "source_sha256": "c136177e680e18c478598d44ede09878a0aefeaa97956218c91c3a83c1092d6f",
+    "copy_sha256": "a8496b7de5104db3d0acb19dc7af7894d77b9d395c7b02bce60cbfd258a878db"
+  },
+  "local_encoder.py": {
+    "source": "models/local_encoder.py",
+    "source_sha256": "1564460366021570ba08b704e250c14e9f531527534660d5e1f997d6d37ea673",
+    "copy_sha256": "1564460366021570ba08b704e250c14e9f531527534660d5e1f997d6d37ea673"
+  },
+  "visual_encoder.py": {
+    "source": "models/visual_encoder.py",
+    "source_sha256": "e67974f5d311b8e9514cbad57dfbaa664692e6257245946949e0ed9ec22ade56",
+    "copy_sha256": "17d13b5d9aec94f22857f2f53997e43f93da0c502f271545dea8c1c627a462d3"
+  },
+  "images.py": {
+    "source": "fr3_act/images.py",
+    "source_sha256": "967dddfe4be4564acd7e9c5c7deae364f78f343c745dc07e4230f00af2f2bb11",
+    "copy_sha256": "47e3053fb6cb3efaee63631deeec30c6d056a4a8a7b3cc698b40d4f738ceab99"
+  },
+  "loading.py": {
+    "source": "fr3_act/dataset.py",
+    "source_sha256": "f75dc1dbc2159a16f80bd429aa968e305b0b843bdeb29b98a4c78a1e0edbb8a3",
+    "copy_sha256": "124c49a52c192e29a9eff5a29427bd59e9cc7725f1ac04d6d04a482f09b250b8",
+    "adaptations": "DP sampler supports finite batches and a drained prefetch queue on controlled shutdown."
+  }
+}

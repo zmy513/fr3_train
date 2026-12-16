@@ -1,0 +1,20 @@
+[
+  {
+    "source": "facebook/dinov2-small@ed25f3a31f01632728cabb09d1542f84ab7b0056",
+    "path": ".cache/dinov2-small/config.json",
+    "bytes": 547,
+    "sha256": "1809f83e3bdb1609a501a610ad4a742f4fd8ae44d72ca4aa0df52d1f2ac8628d"
+  },
+  {
+    "source": "facebook/dinov2-small@ed25f3a31f01632728cabb09d1542f84ab7b0056",
+    "path": ".cache/dinov2-small/model.safetensors",
+    "bytes": 88249960,
+    "sha256": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1"
+  },
+  {
+    "source": "TorchVision ResNet18_Weights.IMAGENET1K_V1",
+    "path": "resnet18-f37072fd.pth",
+    "bytes": 46830571,
+    "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec"
+  }
+]

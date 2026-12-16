@@ -1,0 +1,41 @@
+seed: 42
+total_steps: 250000
+effective_batch_size: 16
+micro_batch_candidates: [16, 8, 4, 2, 1]
+loader_workers: 4
+warmup_steps: 1000
+scheduler: cosine_decay
+final_lr_ratio: 0.1
+log_interval: 100
+eval_interval: 5000
+checkpoint_interval: 50000
+validation_stride: 5
+smoke_steps: 100
+n_obs_steps: 1
+chunk_size: 30
+n_action_steps: 5
+state_dim: 15
+action_dim: 8
+num_cameras: 4
+camera_feature_dim: 128
+use_tactile: false
+temporal_ensemble_coeff: null
+resnet_lr: 0.00001
+dinov2_revision: ed25f3a31f01632728cabb09d1542f84ab7b0056
+dinov2_projection_channels: 64
+dinov2_spatial_grid: [5, 9]
+resnet_feature_layer: layer3
+resnet_spatial_keypoints: 32
+video:
+  codec: h264
+  pixel_format: yuv444p
+  crf: 16
+  gop: 8
+  encoder_threads: 2
+  backend: torchcodec
+scheduler_gpu:
+  baseline_seconds: 120
+  sample_seconds: 5
+  share_consider_utilization: 75
+  max_memory_fraction: 0.90
+  min_host_available_fraction: 0.10

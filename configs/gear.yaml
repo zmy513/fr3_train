@@ -1,0 +1,4 @@
+task: gear
+source_task_name: gear-insert-big2small
+source: dataset/gear-insert-big2small
+recursive: true

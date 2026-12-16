@@ -1,0 +1,12 @@
+color: RGB
+raw_hw: [480, 640]
+crop_hw: [320, 580]
+input_hw: [224, 406]
+interpolation: area
+roi:
+  top: [80, 400, 30, 610]
+  side: [140, 460, 60, 640]
+  wrist_left: [80, 400, 30, 610]
+  wrist_right: [80, 400, 30, 610]
+mean: [0.485, 0.456, 0.406]
+std: [0.229, 0.224, 0.225]

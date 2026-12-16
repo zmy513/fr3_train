@@ -1,0 +1,4 @@
+task: 16mmbar
+source_task_name: 16mm-bar-in-hole
+source: .
+recursive: false
